@@ -40,6 +40,11 @@ internal static class MagicEfDiagnostics
         "Direct DbContext entity access bypasses the MagicEF repository protocol; use a repository or configure an allowed scope",
         DiagnosticSeverity.Error);
 
+    public static readonly DiagnosticDescriptor DirectSaveChanges = Create(
+        "MGEF1002", "Direct SaveChanges bypasses the data session",
+        "Direct DbContext SaveChanges access bypasses the MagicEF data session; use IDataSession or configure an allowed scope",
+        DiagnosticSeverity.Error);
+
     public static DiagnosticDescriptor DirectContextAccessWithSeverity(DiagnosticSeverity severity)
         => severity == DiagnosticSeverity.Error
             ? DirectContextAccess
@@ -47,6 +52,15 @@ internal static class MagicEfDiagnostics
                 "MGEF1001",
                 "Direct DbContext access bypasses the repository protocol",
                 "Direct DbContext entity access bypasses the MagicEF repository protocol; use a repository or configure an allowed scope",
+                severity);
+
+    public static DiagnosticDescriptor DirectSaveChangesWithSeverity(DiagnosticSeverity severity)
+        => severity == DiagnosticSeverity.Error
+            ? DirectSaveChanges
+            : Create(
+                "MGEF1002",
+                "Direct SaveChanges bypasses the data session",
+                "Direct DbContext SaveChanges access bypasses the MagicEF data session; use IDataSession or configure an allowed scope",
                 severity);
 
     private static DiagnosticDescriptor Create(

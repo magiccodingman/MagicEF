@@ -15,6 +15,7 @@
 | MGEF0010 | Error (CLI) | Invalid normal protocol for a special EF entity |
 | MGEF0102 | Error (CLI) | Existing artifact conflicts; no overwrite occurred |
 | MGEF1001 | Error | Direct `DbContext`/`DbSet` entity access bypasses repositories |
+| MGEF1002 | Error | Direct `DbContext.SaveChanges*` access bypasses the data session |
 | MGEF9000 | Error (CLI) | Configuration cannot be loaded |
 
 ## Analyzer configuration
@@ -42,5 +43,4 @@ Expose custom keys to analyzers from a project file when necessary:
 </ItemGroup>
 ```
 
-Direct access is not reported inside a `DbContext` type. Configure repositories, migrations, test fixtures, bulk operations, and specialized infrastructure as allowed scopes. The analyzer deliberately requires semantic proof of a context/`DbSet`; it does not scan text with regular expressions.
-
+Direct access is not reported inside a `DbContext` type. Configure repositories, migrations, test fixtures, bulk operations, custom data sessions, and specialized infrastructure as allowed scopes. `MGEF1002` keeps the explicit save boundary enforceable by directing ordinary application code to `IDataSession<TContext>`. The analyzer deliberately requires semantic proof of a context/`DbSet`; it does not scan text with regular expressions.

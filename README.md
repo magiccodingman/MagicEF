@@ -57,6 +57,18 @@ public Task<List<Widget>> GetActiveWidgetsAsync(
 
 Custom database LINQ belongs in the concrete repository, which MagicEF never regenerates.
 
+Write methods stage changes in the scoped EF change tracker. Commit the application operation explicitly through the context-specific data session so multiple repositories participate in one save boundary:
+
+```csharp
+clientRepository.Add(client);
+auditRepository.Add(auditEntry);
+serviceRepository.Update(service);
+
+await dataSession.SaveChangesAsync(cancellationToken);
+```
+
+The generated DI registry registers `IDataSession<TContext>` against the same scoped context used by generated repositories. Persistence, constraint, and optimistic-concurrency exceptions are therefore raised by `SaveChanges`/`SaveChangesAsync`, not by the staging calls.
+
 ## Commands
 
 - `magicef init` creates `magicef.json` and protocol directories for an existing EF project.

@@ -19,7 +19,8 @@ public sealed class MagicEfProtocolAnalyzer : DiagnosticAnalyzer
         MagicEfDiagnostics.MissingMetadata,
         MagicEfDiagnostics.BaseMismatch,
         MagicEfDiagnostics.InterfaceMismatch,
-        MagicEfDiagnostics.DirectContextAccess);
+        MagicEfDiagnostics.DirectContextAccess,
+        MagicEfDiagnostics.DirectSaveChanges);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -168,17 +169,25 @@ public sealed class MagicEfProtocolAnalyzer : DiagnosticAnalyzer
         AnalyzerSettings settings)
     {
         var invocation = (IInvocationOperation)context.Operation;
-        if (invocation.TargetMethod.Name != "Set"
-            || invocation.Instance?.Type is not INamedTypeSymbol instanceType
+        if (invocation.Instance?.Type is not INamedTypeSymbol instanceType
             || !InheritsFromOrEquals(instanceType, dbContext)
             || IsAllowed(context.ContainingSymbol, dbContext, settings))
         {
             return;
         }
 
-        context.ReportDiagnostic(Diagnostic.Create(
-            MagicEfDiagnostics.DirectContextAccessWithSeverity(settings.DirectAccessSeverity),
-            invocation.Syntax.GetLocation()));
+        if (invocation.TargetMethod.Name == "Set")
+        {
+            context.ReportDiagnostic(Diagnostic.Create(
+                MagicEfDiagnostics.DirectContextAccessWithSeverity(settings.DirectAccessSeverity),
+                invocation.Syntax.GetLocation()));
+        }
+        else if (invocation.TargetMethod.Name is "SaveChanges" or "SaveChangesAsync")
+        {
+            context.ReportDiagnostic(Diagnostic.Create(
+                MagicEfDiagnostics.DirectSaveChangesWithSeverity(settings.DirectAccessSeverity),
+                invocation.Syntax.GetLocation()));
+        }
     }
 
     private static bool IsAllowed(ISymbol containingSymbol, INamedTypeSymbol dbContext, AnalyzerSettings settings)

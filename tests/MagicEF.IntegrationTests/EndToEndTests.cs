@@ -75,6 +75,9 @@ public sealed class EndToEndTests
             var generated = Path.Combine(target, "MagicEF.Generated", "RepositoryRegistration.g.cs");
             Assert.True(File.Exists(repository));
             Assert.Contains("GetById(long clientId, int programId)", await File.ReadAllTextAsync(repository));
+            Assert.Contains(
+                "AddMagicEfDataSession<global::Target.TargetDbContext>(services)",
+                await File.ReadAllTextAsync(generated));
             var repositoryContent = await File.ReadAllTextAsync(repository);
             var closingBrace = repositoryContent.LastIndexOf('}');
             var customRepository = repositoryContent.Insert(

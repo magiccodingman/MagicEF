@@ -57,10 +57,29 @@ The first command reports exactly what would be created. The second permits the 
 Register the generated registry:
 
 ```csharp
+services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlite(connectionString));
 services.AddMagicEfRepositories();
 ```
 
-Inject the interface into an application service. Add custom query methods to `WidgetRepository`; repeated synchronization leaves that file byte-for-byte unchanged.
+The context must be scoped (the `AddDbContext` default). The generated registry registers repositories and `IDataSession<AppDbContext>` in that same scope.
+
+Inject the repository and data session into an application service. Repository write methods stage changes; the session explicitly saves the complete application operation:
+
+```csharp
+public sealed class WidgetService(
+    IWidgetRepository widgets,
+    IDataSession<AppDbContext> dataSession)
+{
+    public async Task CreateAsync(Widget widget, CancellationToken cancellationToken)
+    {
+        widgets.Add(widget);
+        await dataSession.SaveChangesAsync(cancellationToken);
+    }
+}
+```
+
+Persistence exceptions occur at `SaveChangesAsync`, after EF validates and sends all pending changes. Add custom query methods to `WidgetRepository`; repeated synchronization leaves that file byte-for-byte unchanged.
 
 ## 6. Validate continuously
 
@@ -70,4 +89,3 @@ magicef validate --format json
 ```
 
 Add validation to CI and keep `MagicEF.Analyzers` referenced so drift appears during normal builds. EF migrations remain a separate workflow.
-

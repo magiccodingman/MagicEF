@@ -59,6 +59,32 @@ public sealed class MagicEfProtocolAnalyzerTests
     }
 
     [Fact]
+    public async Task DirectSaveChangesOutsideInfrastructureIsReported()
+    {
+        const string source = """
+            using System.Threading;
+            using System.Threading.Tasks;
+            using Microsoft.EntityFrameworkCore;
+            namespace Sample;
+            public partial class Widget { public long Id { get; set; } }
+            public class AppDbContext : DbContext
+            {
+                public DbSet<Widget> Widgets => Set<Widget>();
+            }
+            public class Service
+            {
+                public int Save(AppDbContext context) => context.SaveChanges();
+                public Task<int> SaveAsync(AppDbContext context, CancellationToken cancellationToken)
+                    => context.SaveChangesAsync(cancellationToken);
+            }
+            """;
+
+        var diagnostics = await AnalyzeAsync(source);
+
+        Assert.Equal(2, diagnostics.Count(diagnostic => diagnostic.Id == "MGEF1002"));
+    }
+
+    [Fact]
     public async Task AllowedNamespaceFromMagicEfConfigurationSuppressesDirectAccess()
     {
         const string source = """
@@ -92,6 +118,34 @@ public sealed class MagicEfProtocolAnalyzerTests
     }
 
     [Fact]
+    public async Task AllowedNamespaceSuppressesDirectSaveChanges()
+    {
+        const string source = """
+            using Microsoft.EntityFrameworkCore;
+            namespace Sample.Infrastructure;
+            public class AppDbContext : DbContext { }
+            public class CustomSession
+            {
+                public int Save(AppDbContext context) => context.SaveChanges();
+            }
+            """;
+        const string config = """
+            {
+              "enforcement": {
+                "directDbContextAccess": {
+                  "enabled": true,
+                  "allowedNamespaces": ["Sample.Infrastructure"]
+                }
+              }
+            }
+            """;
+
+        var diagnostics = await AnalyzeAsync(source, config);
+
+        Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Id == "MGEF1002");
+    }
+
+    [Fact]
     public async Task DirectAccessSeverityComesFromMagicEfConfiguration()
     {
         const string source = """
@@ -109,6 +163,26 @@ public sealed class MagicEfProtocolAnalyzerTests
 
         Assert.Contains(diagnostics, diagnostic =>
             diagnostic.Id == "MGEF1001" && diagnostic.Severity == DiagnosticSeverity.Warning);
+    }
+
+    [Fact]
+    public async Task DirectSaveChangesSeverityComesFromMagicEfConfiguration()
+    {
+        const string source = """
+            using Microsoft.EntityFrameworkCore;
+            namespace Sample;
+            public partial class Widget { public long Id { get; set; } }
+            public class AppDbContext : DbContext { public DbSet<Widget> Widgets => Set<Widget>(); }
+            public class Service { public int Save(AppDbContext context) => context.SaveChanges(); }
+            """;
+        const string config = """
+            { "enforcement": { "directDbContextAccess": { "enabled": true, "severity": "warning" } } }
+            """;
+
+        var diagnostics = await AnalyzeAsync(source, config);
+
+        Assert.Contains(diagnostics, diagnostic =>
+            diagnostic.Id == "MGEF1002" && diagnostic.Severity == DiagnosticSeverity.Warning);
     }
 
     private static async Task<ImmutableArray<Diagnostic>> AnalyzeAsync(string source, string? configuration = null)

@@ -96,6 +96,12 @@ public sealed class CodeRenderer
         builder.AppendLine("        this global::Microsoft.Extensions.DependencyInjection.IServiceCollection services)");
         builder.AppendLine("    {");
         builder.AppendLine("        global::System.ArgumentNullException.ThrowIfNull(services);");
+        if (entities.Any(static entity => !entity.IsReadOnly && !entity.IsKeyless))
+        {
+            builder.AppendLine(
+                $"        global::MagicEF.Protocol.ServiceCollectionExtensions.AddMagicEfDataSession<global::{model.ContextTypeName}>(services);");
+        }
+
         foreach (var entity in entities.OrderBy(static item => item.ClrTypeName, StringComparer.Ordinal))
         {
             var interfaceNamespace = loaded.Value.Protocol.RepositoryInterface.Namespace

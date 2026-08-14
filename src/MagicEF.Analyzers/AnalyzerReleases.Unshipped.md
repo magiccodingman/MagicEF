@@ -12,4 +12,4 @@ MGEF0005 | MagicEF.Protocol | Warning | Metadata class is missing
 MGEF0006 | MagicEF.Protocol | Error | Repository base does not match
 MGEF0007 | MagicEF.Protocol | Error | Repository interface does not match
 MGEF1001 | MagicEF.Protocol | Error | Direct DbContext access bypasses the repository protocol
-
+MGEF1002 | MagicEF.Protocol | Error | Direct SaveChanges bypasses the data session

@@ -48,6 +48,61 @@ public sealed class CodeRendererTests
         Assert.Contains("EF.Property<global::System.Guid>(entity, \"TenantId\")", repository.Content);
     }
 
+    [Fact]
+    public void RegistrationAddsOneContextSpecificDataSessionForWritableRepositories()
+    {
+        var root = Path.GetTempPath();
+        var loaded = new LoadedConfiguration(
+            new MagicEfConfiguration { Project = "Sample.csproj", Context = "Sample.AppDbContext" },
+            Path.Combine(root, "magicef.json"),
+            Path.Combine(root, "Sample.csproj"),
+            root);
+        var first = Entity("Widget", new PropertyDescriptor("Id", "long", false));
+        var second = Entity("Audit", new PropertyDescriptor("Id", "long", false));
+        var model = new ModelSnapshot(
+            "Sample.csproj", "net10.0", "Sample.AppDbContext", [], [first, second], [], null, "10.0.9");
+
+        var registration = new CodeRenderer().RenderRegistration(loaded, model, [first, second]);
+
+        Assert.Contains(
+            "AddMagicEfDataSession<global::Sample.AppDbContext>(services)",
+            registration.Content);
+        Assert.Equal(
+            1,
+            registration.Content.Split("AddMagicEfDataSession", StringSplitOptions.None).Length - 1);
+    }
+
+    [Fact]
+    public void RegistrationOmitsDataSessionWhenEveryRepositoryIsReadOnly()
+    {
+        var root = Path.GetTempPath();
+        var loaded = new LoadedConfiguration(
+            new MagicEfConfiguration { Project = "Sample.csproj", Context = "Sample.AppDbContext" },
+            Path.Combine(root, "magicef.json"),
+            Path.Combine(root, "Sample.csproj"),
+            root);
+        var projection = new EntityDescriptor(
+            "Sample.SearchProjection",
+            "SearchProjection",
+            "Sample",
+            null,
+            true,
+            false,
+            true,
+            true,
+            null,
+            [],
+            [],
+            "SearchProjection",
+            null);
+        var model = new ModelSnapshot(
+            "Sample.csproj", "net10.0", "Sample.AppDbContext", [], [projection], [], null, "10.0.9");
+
+        var registration = new CodeRenderer().RenderRegistration(loaded, model, [projection]);
+
+        Assert.DoesNotContain("AddMagicEfDataSession", registration.Content);
+    }
+
     private static EntityDescriptor Entity(string name, params PropertyDescriptor[] key)
         => new(
             "Sample." + name,

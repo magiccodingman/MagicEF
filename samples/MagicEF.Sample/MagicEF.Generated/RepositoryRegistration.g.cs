@@ -6,6 +6,7 @@ public static class MagicEfRepositoryRegistration
     public static global::Microsoft.Extensions.DependencyInjection.IServiceCollection AddMagicEfRepositories(this global::Microsoft.Extensions.DependencyInjection.IServiceCollection services)
     {
         global::System.ArgumentNullException.ThrowIfNull(services);
+        global::MagicEF.Protocol.ServiceCollectionExtensions.AddMagicEfDataSession<global::MagicEF.Sample.SampleDbContext>(services);
         global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddScoped<global::MagicEF.Sample.Repositories.Interfaces.IEnrollmentRepository, global::MagicEF.Sample.Repositories.EnrollmentRepository>(services);
         global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddScoped<global::MagicEF.Sample.Repositories.Interfaces.IWidgetRepository, global::MagicEF.Sample.Repositories.WidgetRepository>(services);
         return services;
