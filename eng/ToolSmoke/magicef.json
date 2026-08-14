@@ -1,0 +1,44 @@
+{
+  "$schema": "../../schemas/magicef.schema.json",
+  "schemaVersion": 1,
+  "project": "MagicEF.ToolSmoke.csproj",
+  "context": "MagicEF.ToolSmoke.SmokeDbContext",
+  "entities": {
+    "path": "Entities"
+  },
+  "protocol": {
+    "repositoryInterface": {
+      "enabled": true,
+      "path": "Repositories/Interfaces",
+      "namespace": "MagicEF.ToolSmoke.Repositories.Interfaces"
+    },
+    "repository": {
+      "enabled": true,
+      "path": "Repositories",
+      "namespace": "MagicEF.ToolSmoke.Repositories",
+      "baseType": "MagicEF.Protocol.RepositoryBase<{Entity}>"
+    },
+    "extensions": {
+      "enabled": true,
+      "path": "Extensions"
+    },
+    "metadata": {
+      "enabled": true,
+      "path": "Metadata",
+      "namespace": "MagicEF.ToolSmoke.Metadata"
+    },
+    "stronglyTypedGetById": true,
+    "generatedRegistration": true
+  },
+  "enforcement": {
+    "directDbContextAccess": {
+      "enabled": true,
+      "severity": "error",
+      "allowedNamespaces": ["MagicEF.ToolSmoke.Repositories"]
+    }
+  },
+  "generation": {
+    "generatedPath": "MagicEF.Generated"
+  }
+}
+
