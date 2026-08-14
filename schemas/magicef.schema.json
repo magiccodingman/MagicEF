@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/magiccodingman/MagicEF/main/schemas/magicef.schema.json",
+  "title": "MagicEF configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "project", "context"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "const": 1 },
+    "project": { "type": "string", "minLength": 1 },
+    "context": { "type": "string", "minLength": 1 },
+    "entities": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "namespace": { "type": ["string", "null"] },
+        "path": { "type": "string", "default": "Entities" },
+        "excluded": { "type": "array", "items": { "type": "string" }, "default": [] },
+        "readOnly": { "type": "array", "items": { "type": "string" }, "default": [] }
+      }
+    },
+    "protocol": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "repositoryInterface": { "$ref": "#/$defs/artifact" },
+        "repository": { "$ref": "#/$defs/repository" },
+        "extensions": { "$ref": "#/$defs/artifact" },
+        "metadata": { "$ref": "#/$defs/artifact" },
+        "stronglyTypedGetById": { "type": "boolean", "default": true },
+        "generatedRegistration": { "type": "boolean", "default": true }
+      }
+    },
+    "enforcement": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "directDbContextAccess": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean", "default": true },
+            "severity": { "enum": ["info", "warning", "error"], "default": "error" },
+            "allowedNamespaces": { "type": "array", "items": { "type": "string" }, "default": [] }
+          }
+        }
+      }
+    },
+    "generation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "generatedPath": { "type": "string", "default": "MagicEF.Generated" }
+      }
+    }
+  },
+  "$defs": {
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "path": { "type": "string", "minLength": 1 },
+        "namespace": { "type": ["string", "null"] }
+      }
+    },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "path": { "type": "string", "minLength": 1 },
+        "namespace": { "type": ["string", "null"] },
+        "baseType": { "type": "string", "default": "MagicEF.Protocol.RepositoryBase<{Entity}>" }
+      }
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "$schema": "../../schemas/magicef.schema.json",
+  "schemaVersion": 1,
+  "project": "MagicEF.Sample.csproj",
+  "context": "MagicEF.Sample.SampleDbContext",
+  "entities": {
+    "namespace": "MagicEF.Sample.Entities",
+    "path": "Entities"
+  },
+  "protocol": {
+    "repositoryInterface": {
+      "enabled": true,
+      "path": "Repositories/Interfaces",
+      "namespace": "MagicEF.Sample.Repositories.Interfaces"
+    },
+    "repository": {
+      "enabled": true,
+      "path": "Repositories",
+      "namespace": "MagicEF.Sample.Repositories",
+      "baseType": "MagicEF.Protocol.RepositoryBase<{Entity}>"
+    },
+    "extensions": {
+      "enabled": true,
+      "path": "Extensions",
+      "namespace": "MagicEF.Sample.Entities"
+    },
+    "metadata": {
+      "enabled": true,
+      "path": "Metadata",
+      "namespace": "MagicEF.Sample.Metadata"
+    },
+    "stronglyTypedGetById": true,
+    "generatedRegistration": true
+  },
+  "enforcement": {
+    "directDbContextAccess": {
+      "enabled": true,
+      "severity": "error",
+      "allowedNamespaces": [
+        "MagicEF.Sample.Repositories",
+        "MagicEF.Sample.Infrastructure"
+      ]
+    }
+  },
+  "generation": {
+    "generatedPath": "MagicEF.Generated"
+  }
+}

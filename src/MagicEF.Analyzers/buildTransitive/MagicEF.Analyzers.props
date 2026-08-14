@@ -1,0 +1,6 @@
+<Project>
+  <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)/magicef.json')">
+    <AdditionalFiles Include="$(MSBuildProjectDirectory)/magicef.json" />
+  </ItemGroup>
+</Project>
+
