@@ -39,43 +39,48 @@ public sealed class SyncEngine
     {
         var snapshot = await _modelProvider.InspectAsync(loaded, build, cancellationToken).ConfigureAwait(false);
         var entities = SelectEntities(snapshot.Entities, entityFilter).ToArray();
+        var plannedEntities = entities.ToArray();
         var diagnostics = new List<MagicEfDiagnostic>();
         var safeFixes = new List<string>();
+        var plannedSafeFixes = new List<(int EntityIndex, PartialClassFix Fix)>();
 
         if (loaded.Value.Protocol.Extensions.Enabled)
         {
             for (var index = 0; index < entities.Length; index++)
             {
-                if (entities[index].IsPartial)
+                if (plannedEntities[index].IsPartial)
                 {
                     continue;
                 }
 
-                if (applySafeFixes && !dryRun && _partialClassFixer.Apply(entities[index]))
+                var fix = applySafeFixes && !dryRun
+                    ? _partialClassFixer.Plan(plannedEntities[index])
+                    : null;
+                if (fix is not null)
                 {
-                    safeFixes.Add($"Added partial modifier to {entities[index].SourceLocation}");
-                    entities[index] = entities[index] with { IsPartial = true };
+                    plannedSafeFixes.Add((index, fix));
+                    plannedEntities[index] = plannedEntities[index] with { IsPartial = true };
                 }
                 else
                 {
                     diagnostics.Add(new MagicEfDiagnostic(
                         DiagnosticCatalog.EntityMustBePartial,
                         MagicEfDiagnosticSeverity.Error,
-                        $"Entity '{entities[index].Name}' must be partial. Run `magicef sync --apply-safe-fixes`.",
-                        entities[index].Name,
-                        entities[index].SourceLocation));
+                        $"Entity '{plannedEntities[index].Name}' must be partial. Run `magicef sync --apply-safe-fixes`.",
+                        plannedEntities[index].Name,
+                        plannedEntities[index].SourceLocation));
                 }
             }
         }
 
-        var artifacts = entities
+        var artifacts = plannedEntities
             .SelectMany(entity => _renderer.RenderEntity(loaded, snapshot, entity))
             .ToList();
         if (loaded.Value.Protocol.GeneratedRegistration
             && loaded.Value.Protocol.Repository.Enabled
             && loaded.Value.Protocol.RepositoryInterface.Enabled)
         {
-            artifacts.Add(_renderer.RenderRegistration(loaded, snapshot, entities));
+            artifacts.Add(_renderer.RenderRegistration(loaded, snapshot, plannedEntities));
         }
 
         var plan = _fileWriter.Plan(loaded.ProjectDirectory, artifacts);
@@ -89,16 +94,23 @@ public sealed class SyncEngine
         var applied = !dryRun && plan.Conflicts.Count == 0;
         if (applied)
         {
+            foreach (var (entityIndex, fix) in plannedSafeFixes)
+            {
+                _partialClassFixer.Apply(fix);
+                safeFixes.Add($"Added partial modifier to {plannedEntities[entityIndex].SourceLocation}");
+            }
+
             _fileWriter.Apply(loaded.ProjectDirectory, plan);
         }
 
+        var validationEntities = applied ? plannedEntities : entities;
         var refreshed = snapshot with
         {
             Entities = snapshot.Entities.Select(entity =>
-                entities.FirstOrDefault(selected => selected.ClrTypeName == entity.ClrTypeName) ?? entity).ToArray()
+                validationEntities.FirstOrDefault(selected => selected.ClrTypeName == entity.ClrTypeName) ?? entity).ToArray()
         };
         var validationDiagnostics = await _validator.ValidateAsync(
-            loaded, refreshed, entities, cancellationToken).ConfigureAwait(false);
+            loaded, refreshed, validationEntities, cancellationToken).ConfigureAwait(false);
         diagnostics.AddRange(dryRun
             ? validationDiagnostics.Where(diagnostic => !IsPlannedCreation(diagnostic, plan.Create))
             : validationDiagnostics);
@@ -110,7 +122,7 @@ public sealed class SyncEngine
             diagnostics.All(static diagnostic => diagnostic.Severity != MagicEfDiagnosticSeverity.Error),
             loaded.ProjectPath,
             snapshot.ContextTypeName,
-            entities.Length,
+            validationEntities.Length,
             plan,
             safeFixes,
             diagnostics);

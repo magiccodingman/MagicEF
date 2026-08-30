@@ -28,3 +28,6 @@ Generated C# is parsed with Roslyn before it reaches disk. New content is writte
 
 `--apply-safe-fixes` currently authorizes only the narrow syntax edit that adds `partial` to a known entity declaration. CI and ordinary sync runs never make that edit implicitly.
 
+The edit is parsed and planned in memory first. MagicEF computes the generated-artifact plan and refuses all planned mutation when that plan contains an ownership conflict. At application time, the safe fix also compares the source file with the exact content that was planned; a concurrent edit fails closed instead of being overwritten.
+
+Publication remains best-effort and atomic per file, not transactional across the complete plan. After a conflict-free plan is accepted, safe fixes, creates, and generated replacements are applied sequentially. An I/O failure, process termination, or filesystem race during that sequence can leave an accepted prefix applied. MagicEF does not currently journal or roll back a multi-file plan; inspect the reported plan and rerun validation after recovery.
