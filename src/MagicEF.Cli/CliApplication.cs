@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.Json;
 using MagicEF.Core.Configuration;
+using MagicEF.Core.ClientPersistence;
 using MagicEF.Core.Diagnostics;
 using MagicEF.Core.Execution;
 using MagicEF.Core.Metadata;
@@ -40,7 +41,7 @@ public static class CliApplication
         if (options.HasFlag("--help") || options.HasFlag("-h"))
         {
             await output.WriteLineAsync(CommandHelp(command)).ConfigureAwait(false);
-            return command is "init" or "sync" or "validate" or "doctor" ? 0 : 2;
+            return command is "init" or "sync" or "validate" or "doctor" or "client-validate" ? 0 : 2;
         }
 
         try
@@ -50,6 +51,7 @@ public static class CliApplication
                 "init" => await RunInitAsync(options, output, currentDirectory, cancellationToken).ConfigureAwait(false),
                 "sync" => await RunSyncAsync(options, output, currentDirectory, cancellationToken).ConfigureAwait(false),
                 "validate" => await RunValidateAsync(options, output, currentDirectory, cancellationToken).ConfigureAwait(false),
+                "client-validate" => await RunClientValidateAsync(options, output, currentDirectory, cancellationToken).ConfigureAwait(false),
                 "doctor" => await RunDoctorAsync(options, output, currentDirectory, cancellationToken).ConfigureAwait(false),
                 _ => throw new UsageException($"Unknown command '{command}'. Run 'magicef --help'.")
             };
@@ -74,6 +76,41 @@ public static class CliApplication
             await error.WriteLineAsync("MagicEF internal failure: " + exception).ConfigureAwait(false);
             return 4;
         }
+    }
+
+    private static async Task<int> RunClientValidateAsync(
+        CommandOptions options, TextWriter output, string currentDirectory, CancellationToken cancellationToken)
+    {
+        var contract = options.Single("--contract") ?? throw new UsageException("--contract is required.");
+        var schema = options.Single("--browser-schema") ?? throw new UsageException("--browser-schema is required.");
+        var format = options.Single("--format") ?? "text";
+        if (format is not ("text" or "json")) throw new UsageException("Choose text or json output.");
+        options.EnsureConsumed();
+
+        IReadOnlyList<ClientPersistenceDiagnostic> diagnostics;
+        try
+        {
+            await using var contractInput = File.OpenRead(Path.GetFullPath(contract, currentDirectory));
+            await using var schemaInput = File.OpenRead(Path.GetFullPath(schema, currentDirectory));
+            using var declaration = await JsonDocument.ParseAsync(contractInput, cancellationToken: cancellationToken).ConfigureAwait(false);
+            using var export = await JsonDocument.ParseAsync(schemaInput, cancellationToken: cancellationToken).ConfigureAwait(false);
+            diagnostics = BrowserPersistenceValidator.Validate(declaration.RootElement, export.RootElement, Path.GetFileNameWithoutExtension(schema));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or KeyNotFoundException
+            or InvalidOperationException or FormatException)
+        {
+            diagnostics = [new("MGEFC001", "", "The client declaration or browser schema could not be read as a valid export.")];
+        }
+
+        if (format == "json")
+            await WriteJsonAsync(output, new { schemaVersion = 1, success = diagnostics.Count == 0, diagnostics }).ConfigureAwait(false);
+        else if (diagnostics.Count == 0)
+            await output.WriteLineAsync("MagicEF protected browser persistence declarations are valid.").ConfigureAwait(false);
+        else
+            foreach (var diagnostic in diagnostics)
+                await output.WriteLineAsync($"{diagnostic.Code} error: {diagnostic.Operation} {diagnostic.Message}").ConfigureAwait(false);
+
+        return diagnostics.Count == 0 ? 0 : 1;
     }
 
     private static async Task<int> RunInitAsync(
@@ -333,6 +370,7 @@ public static class CliApplication
         "init" => "magicef init --project <path> [--context <name>] [--config <path>] [--force-config] [path overrides]",
         "sync" => "magicef sync [--config <path>] [--entity <name>] [--dry-run] [--apply-safe-fixes] [--format text|json] [--no-build]",
         "validate" => "magicef validate [--config <path>] [--warnings-as-errors] [--format text|json]",
+        "client-validate" => "magicef client-validate --contract <path> --browser-schema <path> [--format text|json]",
         "doctor" => "magicef doctor [--config <path>] [--format text|json]",
         _ => HelpText
     };
@@ -344,6 +382,7 @@ public static class CliApplication
           magicef init       Configure an existing EF Core project
           magicef sync       Create missing protocol files without overwriting developer files
           magicef validate   Verify protocol conformance without changing files
+          magicef client-validate  Check client persistence declarations
           magicef doctor     Diagnose project, workspace, context, and model loading
           magicef --version  Print the tool version
           magicef --help     Show this help
