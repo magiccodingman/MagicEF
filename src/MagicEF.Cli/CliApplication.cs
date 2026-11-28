@@ -83,6 +83,7 @@ public static class CliApplication
     {
         var contract = options.Single("--contract") ?? throw new UsageException("--contract is required.");
         var schema = options.Single("--browser-schema") ?? throw new UsageException("--browser-schema is required.");
+        var androidEvidence = options.Many("--android-evidence");
         var format = options.Single("--format") ?? "text";
         if (format is not ("text" or "json")) throw new UsageException("Choose text or json output.");
         options.EnsureConsumed();
@@ -94,12 +95,22 @@ public static class CliApplication
             await using var schemaInput = File.OpenRead(Path.GetFullPath(schema, currentDirectory));
             using var declaration = await JsonDocument.ParseAsync(contractInput, cancellationToken: cancellationToken).ConfigureAwait(false);
             using var export = await JsonDocument.ParseAsync(schemaInput, cancellationToken: cancellationToken).ConfigureAwait(false);
-            diagnostics = BrowserPersistenceValidator.Validate(declaration.RootElement, export.RootElement, Path.GetFileNameWithoutExtension(schema));
+            var observed = new List<JsonElement>(androidEvidence.Count);
+            foreach (var path in androidEvidence)
+            {
+                await using var input = File.OpenRead(Path.GetFullPath(path, currentDirectory));
+                using var document = await JsonDocument.ParseAsync(input, cancellationToken: cancellationToken).ConfigureAwait(false);
+                observed.Add(document.RootElement.Clone());
+            }
+
+            var browser = BrowserPersistenceValidator.Validate(declaration.RootElement, export.RootElement, Path.GetFileNameWithoutExtension(schema));
+            diagnostics = observed.Count == 0 ? browser :
+                [.. browser, .. AndroidPersistenceValidator.Validate(declaration.RootElement, observed)];
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or KeyNotFoundException
             or InvalidOperationException or FormatException)
         {
-            diagnostics = [new("MGEFC001", "", "The client declaration or browser schema could not be read as a valid export.")];
+            diagnostics = [new("MGEFC001", "", "The client declaration, browser schema, or Android evidence could not be read as a valid export.")];
         }
 
         if (format == "json")
@@ -370,7 +381,7 @@ public static class CliApplication
         "init" => "magicef init --project <path> [--context <name>] [--config <path>] [--force-config] [path overrides]",
         "sync" => "magicef sync [--config <path>] [--entity <name>] [--dry-run] [--apply-safe-fixes] [--format text|json] [--no-build]",
         "validate" => "magicef validate [--config <path>] [--warnings-as-errors] [--format text|json]",
-        "client-validate" => "magicef client-validate --contract <path> --browser-schema <path> [--format text|json]",
+        "client-validate" => "magicef client-validate --contract <path> --browser-schema <path> [--android-evidence <path>] [--format text|json]",
         "doctor" => "magicef doctor [--config <path>] [--format text|json]",
         _ => HelpText
     };
