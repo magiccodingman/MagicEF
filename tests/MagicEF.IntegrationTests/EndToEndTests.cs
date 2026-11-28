@@ -6,7 +6,7 @@ namespace MagicEF.IntegrationTests;
 public sealed class EndToEndTests
 {
     [Fact]
-    public async Task ToolScaffoldsValidCompositeKeyProtocolAndPreservesCustomCode()
+    public async Task ToolScaffoldsSqliteCompositeKeyProtocolAndPreservesCustomCode()
     {
         var repositoryRoot = FindRepositoryRoot();
         var target = Path.Combine(Path.GetTempPath(), "magicef-e2e-" + Guid.NewGuid().ToString("N"));
@@ -18,13 +18,15 @@ public sealed class EndToEndTests
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
                     <TargetFramework>net10.0</TargetFramework>
+                    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
                     <Nullable>enable</Nullable>
                     <ImplicitUsings>enable</ImplicitUsings>
                   </PropertyGroup>
                   <ItemGroup>
                     <ProjectReference Include="{{protocolProject}}" />
                     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.9" />
-                    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.9" />
+                    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.9" />
+                    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.12" />
                   </ItemGroup>
                 </Project>
                 """);
@@ -58,7 +60,7 @@ public sealed class EndToEndTests
                 {
                     public TargetDbContext CreateDbContext(string[] args)
                         => new(new DbContextOptionsBuilder<TargetDbContext>()
-                            .UseInMemoryDatabase("MagicEF.Integration")
+                            .UseSqlite("Data Source=design-time.db")
                             .Options);
                 }
                 """);
