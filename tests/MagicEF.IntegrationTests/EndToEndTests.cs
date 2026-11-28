@@ -20,7 +20,7 @@ public sealed class EndToEndTests
                     <TargetFramework>net10.0</TargetFramework>
                     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
                     <Nullable>enable</Nullable>
-                    <ImplicitUsings>enable</ImplicitUsings>
+                    <ImplicitUsings>disable</ImplicitUsings>
                   </PropertyGroup>
                   <ItemGroup>
                     <ProjectReference Include="{{protocolProject}}" />
