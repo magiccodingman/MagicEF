@@ -28,5 +28,25 @@ public sealed class PartialClassFixerTests : IDisposable
             diagnostic => diagnostic.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error);
     }
 
+    [Fact]
+    public void PlanningIsReadOnlyAndApplyingAStaleFixFailsClosed()
+    {
+        var path = Path.Combine(_directory, "Widget.cs");
+        const string original = "namespace Sample;\npublic class Widget { }\n";
+        File.WriteAllText(path, original);
+        var entity = new EntityDescriptor(
+            "Sample.Widget", "Widget", "Sample", path, false, false, false, false,
+            null, [], [], null, null);
+        var fixer = new PartialClassFixer();
+
+        var fix = Assert.IsType<PartialClassFix>(fixer.Plan(entity));
+
+        Assert.Equal(original, File.ReadAllText(path));
+        const string concurrentlyEdited = "namespace Sample;\n// concurrent edit\npublic class Widget { }\n";
+        File.WriteAllText(path, concurrentlyEdited);
+        Assert.Throws<IOException>(() => fixer.Apply(fix));
+        Assert.Equal(concurrentlyEdited, File.ReadAllText(path));
+    }
+
     public void Dispose() => Directory.Delete(_directory, recursive: true);
 }

@@ -7,11 +7,11 @@ namespace MagicEF.Core.Files;
 
 public sealed class PartialClassFixer
 {
-    public bool Apply(EntityDescriptor entity)
+    public PartialClassFix? Plan(EntityDescriptor entity)
     {
         if (entity.IsPartial || string.IsNullOrWhiteSpace(entity.SourceLocation) || !File.Exists(entity.SourceLocation))
         {
-            return false;
+            return null;
         }
 
         var original = File.ReadAllText(entity.SourceLocation);
@@ -20,18 +20,41 @@ public sealed class PartialClassFixer
             .FirstOrDefault(candidate => candidate.Identifier.ValueText == entity.Name);
         if (declaration is null)
         {
-            return false;
+            return null;
         }
 
         var partialToken = SyntaxFactory.Token(SyntaxKind.PartialKeyword)
             .WithTrailingTrivia(SyntaxFactory.Space);
         var updatedDeclaration = declaration.AddModifiers(partialToken);
         var updated = root.ReplaceNode(declaration, updatedDeclaration).ToFullString();
-        var temporary = entity.SourceLocation + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        return new PartialClassFix(entity.SourceLocation, original, updated);
+    }
+
+    public bool Apply(EntityDescriptor entity)
+    {
+        var fix = Plan(entity);
+        if (fix is null)
+        {
+            return false;
+        }
+
+        Apply(fix);
+        return true;
+    }
+
+    public void Apply(PartialClassFix fix)
+    {
+        var current = File.ReadAllText(fix.Path);
+        if (!string.Equals(current, fix.OriginalContent, StringComparison.Ordinal))
+        {
+            throw new IOException($"Refusing to apply a stale partial-class fix: {fix.Path}");
+        }
+
+        var temporary = fix.Path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            File.WriteAllText(temporary, updated);
-            File.Move(temporary, entity.SourceLocation, true);
+            File.WriteAllText(temporary, fix.UpdatedContent);
+            File.Move(temporary, fix.Path, true);
         }
         finally
         {
@@ -40,7 +63,7 @@ public sealed class PartialClassFixer
                 File.Delete(temporary);
             }
         }
-
-        return true;
     }
 }
+
+public sealed record PartialClassFix(string Path, string OriginalContent, string UpdatedContent);
