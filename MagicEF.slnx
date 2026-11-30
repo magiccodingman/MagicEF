@@ -1,0 +1,19 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MagicEF.Core/MagicEF.Core.csproj" />
+    <Project Path="src/MagicEF.Cli/MagicEF.Cli.csproj" />
+    <Project Path="src/MagicEF.Protocol/MagicEF.Protocol.csproj" />
+    <Project Path="src/MagicEF.Analyzers/MagicEF.Analyzers.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MagicEF.Core.Tests/MagicEF.Core.Tests.csproj" />
+    <Project Path="tests/MagicEF.Cli.Tests/MagicEF.Cli.Tests.csproj" />
+    <Project Path="tests/MagicEF.Protocol.Tests/MagicEF.Protocol.Tests.csproj" />
+    <Project Path="tests/MagicEF.Analyzers.Tests/MagicEF.Analyzers.Tests.csproj" />
+    <Project Path="tests/MagicEF.IntegrationTests/MagicEF.IntegrationTests.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/MagicEF.Sample/MagicEF.Sample.csproj" />
+  </Folder>
+</Solution>
+

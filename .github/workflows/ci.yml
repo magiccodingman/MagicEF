@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main, release]
+  pull_request:
+    branches: [main, release]
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-pack:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Restore
+        run: dotnet restore MagicEF.slnx
+      - name: Build with warnings as errors
+        run: dotnet build MagicEF.slnx --configuration Release --no-restore -p:TreatWarningsAsErrors=true
+      - name: Test
+        run: dotnet test MagicEF.slnx --configuration Release --no-build
+      - name: Pack validation packages
+        run: |
+          dotnet pack src/MagicEF.Cli/MagicEF.Cli.csproj --configuration Release --no-build --output artifacts/nuget
+          dotnet pack src/MagicEF.Protocol/MagicEF.Protocol.csproj --configuration Release --no-build --output artifacts/nuget
+          dotnet pack src/MagicEF.Analyzers/MagicEF.Analyzers.csproj --configuration Release --no-build --output artifacts/nuget
+
+  tool-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore MagicEF.slnx
+      - run: dotnet build MagicEF.slnx --configuration Release --no-restore
+      - name: Pack CLI
+        run: dotnet pack src/MagicEF.Cli/MagicEF.Cli.csproj --configuration Release --no-build --output artifacts/nuget
+      - name: Install and invoke packed tool
+        shell: bash
+        run: |
+          MAGIC_SMOKE_DIR="$(mktemp -d)"
+          dotnet new tool-manifest --output "$MAGIC_SMOKE_DIR"
+          cd "$MAGIC_SMOKE_DIR"
+          dotnet tool install MagicEF.Cli --version 0.1.0 --add-source "$GITHUB_WORKSPACE/artifacts/nuget" --ignore-failed-sources
+          dotnet magicef --version
+          dotnet magicef --help
+          dotnet magicef sync --config "$GITHUB_WORKSPACE/eng/ToolSmoke/magicef.json" --apply-safe-fixes
+          dotnet build "$GITHUB_WORKSPACE/eng/ToolSmoke/MagicEF.ToolSmoke.csproj" --configuration Release
+          dotnet magicef validate --config "$GITHUB_WORKSPACE/eng/ToolSmoke/magicef.json"

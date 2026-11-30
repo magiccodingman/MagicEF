@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/MagicEF.Cli/MagicEF.Cli.csproj" />
+    <ProjectReference Include="../../src/MagicEF.Protocol/MagicEF.Protocol.csproj" />
+  </ItemGroup>
+</Project>
+

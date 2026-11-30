@@ -1,0 +1,14 @@
+{
+  "initialVersion": "0.1.0",
+  "defaultIncrement": "patch",
+  "tagPrefix": "v",
+  "packageIds": [
+    "MagicEF.Cli",
+    "MagicEF.Protocol",
+    "MagicEF.Analyzers"
+  ],
+  "symbolPackageIds": [
+    "MagicEF.Cli",
+    "MagicEF.Protocol"
+  ]
+}
