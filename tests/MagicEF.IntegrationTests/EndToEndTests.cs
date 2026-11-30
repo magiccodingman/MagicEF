@@ -6,8 +6,17 @@ namespace MagicEF.IntegrationTests;
 public sealed class EndToEndTests
 {
     [Fact]
-    public async Task ToolScaffoldsValidCompositeKeyProtocolAndPreservesCustomCode()
+    public async Task ToolScaffoldsSqliteCompositeKeyProtocolAndPreservesCustomCode()
     {
+#if NET11_0
+        const string targetFramework = "net11.0";
+        const string efVersion = "11.0.0";
+        const string sqliteBundle = "3.0.5";
+#else
+        const string targetFramework = "net10.0";
+        const string efVersion = "10.0.9";
+        const string sqliteBundle = "2.1.12";
+#endif
         var repositoryRoot = FindRepositoryRoot();
         var target = Path.Combine(Path.GetTempPath(), "magicef-e2e-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(target);
@@ -17,14 +26,16 @@ public sealed class EndToEndTests
             await File.WriteAllTextAsync(Path.Combine(target, "Target.csproj"), $$"""
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
-                    <TargetFramework>net10.0</TargetFramework>
+                    <TargetFramework>{{targetFramework}}</TargetFramework>
+                    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
                     <Nullable>enable</Nullable>
-                    <ImplicitUsings>enable</ImplicitUsings>
+                    <ImplicitUsings>disable</ImplicitUsings>
                   </PropertyGroup>
                   <ItemGroup>
                     <ProjectReference Include="{{protocolProject}}" />
-                    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.9" />
-                    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.9" />
+                    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="{{efVersion}}" />
+                    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="{{efVersion}}" />
+                    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="{{sqliteBundle}}" />
                   </ItemGroup>
                 </Project>
                 """);
@@ -58,7 +69,7 @@ public sealed class EndToEndTests
                 {
                     public TargetDbContext CreateDbContext(string[] args)
                         => new(new DbContextOptionsBuilder<TargetDbContext>()
-                            .UseInMemoryDatabase("MagicEF.Integration")
+                            .UseSqlite("Data Source=design-time.db")
                             .Options);
                 }
                 """);

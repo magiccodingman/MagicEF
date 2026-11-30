@@ -351,6 +351,12 @@ public sealed class EfCoreModelProvider
         private readonly AssemblyDependencyResolver _resolver = new(assemblyPath);
         private readonly string _assemblyDirectory = Path.GetDirectoryName(assemblyPath)!;
 
+        protected override IntPtr LoadUnmanagedDll(string unmanagedDllName)
+        {
+            var path = _resolver.ResolveUnmanagedDllToPath(unmanagedDllName);
+            return path is null ? IntPtr.Zero : LoadUnmanagedDllFromPath(path);
+        }
+
         protected override Assembly? Load(AssemblyName assemblyName)
         {
             var shared = Default.Assemblies.FirstOrDefault(assembly =>

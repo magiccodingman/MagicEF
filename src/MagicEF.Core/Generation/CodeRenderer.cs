@@ -170,6 +170,8 @@ public sealed class CodeRenderer
         var builder = new StringBuilder();
         builder.AppendLine("#nullable enable");
         builder.AppendLine();
+        if (stronglyTypedKey && entity.PrimaryKey is not null)
+            builder.AppendLine("using System.Linq;");
         builder.AppendLine("using Microsoft.EntityFrameworkCore;");
         builder.AppendLine();
         builder.AppendLine($"namespace {namespaceName};");
