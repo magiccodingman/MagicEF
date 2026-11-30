@@ -1,6 +1,7 @@
 <Project>
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework Condition="'$(MagicEfTargetFramework)' == ''">net10.0</TargetFramework>
+    <TargetFramework Condition="'$(MagicEfTargetFramework)' != ''">$(MagicEfTargetFramework)</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

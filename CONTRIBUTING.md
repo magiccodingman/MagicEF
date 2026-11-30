@@ -12,6 +12,22 @@ dotnet test MagicEF.slnx --configuration Release --no-build
 
 The solution contains Core, CLI, Protocol, Analyzer, unit-test, analyzer-test, and real temporary-project integration-test projects. Keep workspace/process/filesystem boundaries behind small interfaces or services so focused unit tests remain possible.
 
+## .NET 11 development profile
+
+The standard profile targets .NET 10. To qualify a local MagicEF CLI
+against a .NET 11 and EF Core 11 project, run with a .NET 11-only SDK
+installation and select the development target for the complete build:
+
+```bash
+export MagicEfTargetFramework=net11.0
+dotnet --version
+dotnet test tests/MagicEF.IntegrationTests -c Release
+```
+
+The integration fixture uses the matching EF and SQLite packages and
+runs the actual CLI against a temporary project. Keep these artifacts
+local unless publication of this target is separately reviewed.
+
 ## Changes to protocol output
 
 Generated C# must be deterministic, parse successfully through Roslyn before writing, and preserve the developer/generated ownership distinction. Update renderer tests and end-to-end expectations for intentional output changes. Never add an overwrite path for a developer-owned artifact.

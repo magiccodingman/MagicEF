@@ -52,3 +52,25 @@ Reports tool/SDK versions, configuration/project paths, target framework, EF Cor
 
 JSON documents include `schemaVersion: 1`, command, success, project/context, and structured diagnostics.
 
+
+## Client persistence validation
+
+```sh
+magicef client-validate --contract client-persistence-contracts.json \
+  --browser-schema schemas/0002.json --format json
+```
+
+This read-only command checks the declared browser schema ID, pinned
+revision, authenticated migration capability, store, public field
+boundary and required fields. It consumes the export produced by
+Magic IndexedDB. It does not create migrations or change the schema.
+An invalid declaration or export produces a diagnostic and a nonzero
+exit. The caller still owns publication provenance and runtime
+encryption and repository qualification.
+
+Add `--android-evidence <path>` to compare a packaged Android model
+export in the same invocation. Supply one evidence file per declared
+Android operation. The command then checks the repository contract,
+physical tables, migration head, and reported encryption provider.
+Capture the evidence from the qualification process for the exact APK.
+File validation is separate from attestation of its provenance.
