@@ -78,12 +78,26 @@ public sealed class EndToEndTests
             Assert.Equal(0, (await RunAsync(target, "dotnet", "build", "Target.csproj", "--nologo")).ExitCode);
             Assert.Equal(0, (await RunAsync(
                 target, "dotnet", cliAssembly, "init", "--project", "Target.csproj", "--context", "TargetDbContext")).ExitCode);
+
+            var model = Path.Combine(target, "Model.cs");
+            var modelBeforeConflict = await File.ReadAllTextAsync(model);
+            var generated = Path.Combine(target, "MagicEF.Generated", "RepositoryRegistration.g.cs");
+            Directory.CreateDirectory(Path.GetDirectoryName(generated)!);
+            await File.WriteAllTextAsync(generated, "// developer-owned collision\n");
+
+            var conflictingSync = await RunAsync(
+                target, "dotnet", cliAssembly, "sync", "--apply-safe-fixes");
+
+            Assert.Equal(1, conflictingSync.ExitCode);
+            Assert.Contains("MGEF0102", conflictingSync.Output);
+            Assert.Equal(modelBeforeConflict, await File.ReadAllTextAsync(model));
+            File.Delete(generated);
+
             var firstSync = await RunAsync(
                 target, "dotnet", cliAssembly, "sync", "--apply-safe-fixes");
             Assert.True(firstSync.ExitCode == 0, firstSync.Output + Environment.NewLine + firstSync.Error);
 
             var repository = Path.Combine(target, "Repositories", "EnrollmentRepository.cs");
-            var generated = Path.Combine(target, "MagicEF.Generated", "RepositoryRegistration.g.cs");
             Assert.True(File.Exists(repository));
             Assert.Contains("GetById(long clientId, int programId)", await File.ReadAllTextAsync(repository));
             Assert.Contains(
